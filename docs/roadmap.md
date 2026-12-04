@@ -5,6 +5,15 @@ relevantes en GitHub; WIPO e INAPI no verificados.
 
 Cada versión deja algo jugable. Cada CPU tiene su cartucho de diagnóstico, y cada versión nueva lo pasa.
 
+## Inicialización
+
+Herramientas, soldadura y primeros periféricos (milestone `Inicialización`). Terminada cuando
+sus issues están cerrados. Al cerrarla se planifican los ejercicios, issues y hitos `v0.M` de la V1.
+
+Pendiente de planificar para la V1: pantalla (dibujo), botones, sonido I2S, flash del cartucho,
+EEPROM, specs del cartucho y la ABI, cargador, modo grabación USB, cartucho de diagnóstico,
+el juego y el armado final.
+
 ## V1: consola clásica con cartuchos (Raspberry Pi Pico 2)
 
 Un cargador en la Pico 2 lee el cartucho (flash SPI), verifica su suma, copia el juego a SRAM

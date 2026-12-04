@@ -71,7 +71,8 @@ mejor va como pregunta. La corrección la escribe el usuario.
 - Con una revisión abierta, `main` entra a la rama con merge, no rebase. El PR entra a `main`
   con squash y lo integra el usuario. Después se borran su worktree y su rama local.
 - Labels de área (`firmware`, `hardware`, `juego`, `docs`, `tools`, `infra`) y de tipo
-  (`ejercicio`, `bug`, `tarea`). Un milestone por versión.
+  (`ejercicio`, `bug`, `tarea`). Un milestone por versión, más `Inicialización` para la base
+  previa a la V1.
 
 ## Versiones y releases
 
