@@ -1,0 +1,25 @@
+# Revisa actualizaciones una vez por semana; propone versiones con al menos 7 días.
+# mise.toml no está soportado por Dependabot: se actualiza a mano.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    labels: [infra]
+    milestone: 1
+    commit-message:
+      prefix: chore
+
+  - package-ecosystem: gitsubmodule
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    labels: [infra]
+    milestone: 1
+    commit-message:
+      prefix: chore
