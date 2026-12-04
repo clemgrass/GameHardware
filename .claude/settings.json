@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(/firmware/**)",
+      "Edit(/games/**)",
+      "Edit(/gateware/**)",
+      "Edit(/tools/**)",
+      "Edit(/hardware/**)",
+      "Edit(/.claude/**)",
+      "Read(**/.env*)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f*)",
+      "Bash(git push *--force*)",
+      "Bash(git * --no-verify*)",
+      "Bash(picotool *)",
+      "Bash(openocd *)"
+    ]
+  }
+}
