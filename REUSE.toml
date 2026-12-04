@@ -1,0 +1,22 @@
+version = 1
+
+# Si una tabla calza con un archivo, gana la última que calza.
+# Van de lo general a lo particular.
+
+# Por defecto: código y configuración.
+[[annotations]]
+path = "**"
+SPDX-FileCopyrightText = "2026 clemgrass"
+SPDX-License-Identifier = "MIT"
+
+# Docs y fotos.
+[[annotations]]
+path = ["docs/**", "**/*.md"]
+SPDX-FileCopyrightText = "2026 clemgrass"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# Hardware y gateware.
+[[annotations]]
+path = ["hardware/**", "gateware/**"]
+SPDX-FileCopyrightText = "2026 clemgrass"
+SPDX-License-Identifier = "CERN-OHL-P-2.0"

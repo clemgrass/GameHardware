@@ -1,0 +1,15 @@
+# Build
+build/
+
+# Logs de la sonda (mise run uart)
+logs/
+
+# Worktrees de git
+.worktrees/
+
+# KiCad: estado local, caché, historial, respaldos y bloqueos
+*.kicad_prl
+fp-info-cache
+.history/
+*-backups/
+*.lck
