@@ -1,0 +1,35 @@
+# Herramientas fijadas del proyecto (ADR 0005).
+# Instalar: mise install. Al actualizar, usar versiones con al menos 7 días.
+
+[settings]
+minimum_release_age = "7d"
+lockfile = true
+
+[tools]
+cmake = "4.5.1"
+ninja = "1.13.2"
+uv = "0.13.10"
+"pypi:reuse" = "6.3.0"
+
+# Arm GNU Toolchain desde la fuente oficial: el plugin del registro quedó en 13.3.Rel1
+# y sin checksum. https://gitlab.arm.com/tooling/gnu-toolchains-for-arm
+[tools."http:arm-gnu-toolchain"]
+version = "15.3.rel2"
+
+[tools."http:arm-gnu-toolchain".platforms]
+linux-x64 = { url = "https://gitlab.arm.com/api/v4/projects/10698/packages/generic/gnu-toolchain/15.3.rel2/arm-gnu-toolchain-15.3.rel2-x86_64-arm-none-eabi.tar.xz", checksum = "sha256:463df9665c246fa13bab2102115bbf83440661b6eb70b44f3dfd4712ca30037a", strip_components = 1, bin_path = "bin" }
+
+[tasks.check]
+description = "Lo que corre antes del push y en la CI"
+run = "reuse lint"
+
+# tio no está en mise (solo publica fuente). En Arch: yay -S tio.
+# La corre solo el usuario, con la sonda conectada.
+[tasks.uart]
+description = "Captura el UART de la sonda en logs/"
+run = '''
+mkdir -p logs
+tio -t --timestamp-format iso8601 -L --log-strip \
+  --log-file "logs/uart-$(date +%Y-%m-%d-%H%M).log" \
+  /dev/serial/by-id/usb-Raspberry_Pi_Debugprobe*
+'''
