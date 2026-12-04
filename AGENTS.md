@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Consola de bolsillo hecha desde cero, con cartuchos intercambiables (nombre provisional).
+GameHardware: consola de bolsillo hecha desde cero, con cartuchos intercambiables.
 Proyecto personal de aprendizaje de hardware: código cerca del chip, sin sistema operativo.
 Repo público. Versiones y preguntas abiertas: `docs/roadmap.md`. Decisiones: `docs/decisions/`.
 

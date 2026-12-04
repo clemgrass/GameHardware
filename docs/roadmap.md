@@ -1,5 +1,8 @@
 # Roadmap
 
+Nombre: **GameHardware**. Revisado el 2026-12-04: sin marca exacta en EE.UU. ni repos
+relevantes en GitHub; WIPO e INAPI no verificados.
+
 Cada versión deja algo jugable. Cada CPU tiene su cartucho de diagnóstico, y cada versión nueva lo pasa.
 
 ## V1: consola clásica con cartuchos (Raspberry Pi Pico 2)
@@ -63,7 +66,6 @@ en el CPU propio.
 
 ## Preguntas abiertas
 
-- **Nombre del proyecto.** Revisar que no choque con una marca antes de crear el repo.
 - **Qué juego** se hace en la V1 y se reescribe en la V2.
 - **ABI juego–consola:** tabla de funciones o llamadas al sistema (`svc`/`ecall`). Depende de lo
   que se arme y se quiera aprender; se decide al escribir la spec de la ABI.
