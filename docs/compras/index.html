@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<!--
+SPDX-FileCopyrightText: 2026 clemgrass
+SPDX-License-Identifier: MIT
+
+Página de compras de la V1. Se abre con doble clic; los datos quedan en el navegador.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compras de la consola</title>
+<style>
+  :root {
+    --ink: #18212b;
+    --ink-soft: #4a5663;
+    --paper: #eef1f4;
+    --panel: #ffffff;
+    --line: #d3d9df;
+    --action: #1d5fd1;
+    --p-esencial: #c8243a;
+    --p-importante: #e07800;
+    --p-util: #c99a00;
+    --p-opcional: #7d8894;
+    --down: #1f8a4c;
+    --up: #c8243a;
+    --radius-s: 4px;
+    --radius-m: 8px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 15px/1.45 system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .muted { color: var(--ink-soft); }
+  .empty { color: var(--ink-soft); font-style: italic; margin: .3rem 0; }
+  a { color: var(--action); }
+
+  .app { max-width: 1180px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+  .head { display: flex; justify-content: space-between; align-items: end; gap: 1rem; flex-wrap: wrap; }
+  .head h1 { margin: 0; font-size: 1.6rem; letter-spacing: -.01em; }
+  .head .sub { margin: .2rem 0 0; color: var(--ink-soft); max-width: 60ch; }
+  .actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .btn {
+    border: 1px solid var(--line); background: var(--panel);
+    border-radius: var(--radius-s); padding: .45rem .8rem;
+  }
+  .btn:hover { border-color: var(--ink-soft); }
+  .btn.primary { background: var(--action); border-color: var(--action); color: #fff; }
+  .btn.danger { background: var(--up); border-color: var(--up); color: #fff; }
+  .link-btn { border: 0; background: none; color: var(--ink-soft); text-decoration: underline; padding: 0 .2rem; }
+  .link-btn:hover { color: var(--up); }
+
+  .banner {
+    margin: 1rem 0 0; padding: .7rem 1rem; border-radius: var(--radius-s);
+    background: #fdecee; border: 1px solid var(--up);
+  }
+  .help { margin: 1rem 0 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-m); padding: .6rem 1rem; }
+  .help summary { cursor: pointer; font-weight: 600; }
+  .help ol { margin: .5rem 0 .3rem; padding-left: 1.3rem; }
+  .help li { margin: .2rem 0; }
+  .help p { margin: .3rem 0; }
+
+  .summary { display: flex; gap: 2rem; margin: 1.2rem 0 1.2rem; flex-wrap: wrap; }
+  .summary div { display: flex; flex-direction: column; }
+  .summary strong { font-size: 1.25rem; }
+  .summary span { color: var(--ink-soft); font-size: .85rem; }
+
+  .prio-esencial { --p: var(--p-esencial); }
+  .prio-importante { --p: var(--p-importante); }
+  .prio-util { --p: var(--p-util); }
+  .prio-opcional { --p: var(--p-opcional); }
+  .dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; flex: none; background: var(--p); }
+
+  .chips { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+  .chip {
+    display: inline-flex; align-items: center; gap: .4rem;
+    border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: .3rem .8rem;
+  }
+  .chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  .shelf { margin-bottom: 1.6rem; }
+  .shelf h2 {
+    margin: 0 0 .6rem; font-size: 1.05rem; display: flex; align-items: baseline; gap: .5rem;
+    padding-bottom: .35rem; border-bottom: 2px solid var(--ink);
+  }
+  .shelf h2 small { font-weight: 400; color: var(--ink-soft); font-size: .85rem; }
+  .drawers { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .7rem; }
+  .drawer {
+    text-align: left; background: var(--panel); border: 1px solid var(--line);
+    border-top: 6px solid var(--p); border-radius: var(--radius-s); padding: .7rem .8rem .8rem;
+    display: flex; flex-direction: column; gap: .25rem; min-height: 130px;
+  }
+  .drawer:hover { border-color: var(--ink-soft); border-top-color: var(--p); }
+  .drawer .handle { width: 40%; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto .4rem; }
+  .drawer strong { font-size: .98rem; line-height: 1.25; }
+  .drawer .price { margin-top: auto; font-size: 1.1rem; font-weight: 600; }
+  .drawer .price small { display: block; font-size: .8rem; font-weight: 400; color: var(--ink-soft); }
+  .drawer .noprice { margin-top: auto; color: var(--ink-soft); font-size: .9rem; }
+
+  dialog { border: 0; border-radius: var(--radius-m); padding: 1.4rem; max-width: 640px; width: 94vw; max-height: 90vh; }
+  dialog::backdrop { background: #18212b99; }
+  dialog h2 { margin: 0 0 .3rem; font-size: 1.35rem; }
+  dialog h3 { margin: 1.3rem 0 .5rem; font-size: 1rem; }
+  .facts { display: flex; gap: 1.2rem; flex-wrap: wrap; margin: .2rem 0 .4rem; font-size: .9rem; }
+  .facts span { display: inline-flex; align-items: center; gap: .35rem; }
+  .uso { margin: .4rem 0 0; }
+  .links { list-style: none; margin: 0; padding: 0; }
+  .links li { display: flex; gap: .6rem; align-items: baseline; padding: .3rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .links .url { font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+  .links li .link-btn { margin-left: auto; }
+  .history { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  .history th { text-align: left; font-size: .8rem; color: var(--ink-soft); font-weight: 600; padding: .2rem .6rem .3rem 0; }
+  .history td { padding: .3rem .6rem .3rem 0; border-top: 1px solid var(--line); }
+  .history tr.best td { background: #eef8f2; }
+  .delta-down { color: var(--down); }
+  .delta-up { color: var(--up); }
+  .inline-form { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .6rem; align-items: end; }
+  .inline-form label, .form label { display: flex; flex-direction: column; font-size: .8rem; color: var(--ink-soft); gap: .15rem; }
+  .inline-form input, .form input, .form select {
+    border: 1px solid var(--line); border-radius: var(--radius-s); padding: .4rem .5rem; background: #fff; color: var(--ink); font-size: .95rem;
+  }
+  .inline-form .grow { flex: 1 1 200px; }
+  .form { display: grid; gap: .8rem; margin-top: .8rem; }
+  .form .row { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+  .dlg-foot { display: flex; gap: .5rem; justify-content: flex-end; flex-wrap: wrap; margin-top: 1.5rem; }
+  .dlg-foot .left { margin-right: auto; display: flex; gap: .5rem; }
+
+  /* popover: queda en la capa superior, también encima de la ventana del producto */
+  .toast {
+    position: fixed; inset: auto auto 1.2rem 50%; transform: translateX(-50%); margin: 0; border: 0;
+    background: var(--ink); color: #fff; padding: .6rem 1rem; border-radius: var(--radius-s); max-width: 90vw;
+  }
+
+  @media (max-width: 600px) {
+    .form .row { grid-template-columns: 1fr; }
+    .summary { gap: 1rem 1.5rem; }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="head">
+    <div>
+      <h1>Compras de la consola</h1>
+      <p class="sub">Todo lo que hay que comprar para la V1 de GameHardware. Guarda dónde venden cada cosa y anota sus precios.</p>
+    </div>
+    <div class="actions">
+      <button class="btn primary" data-action="new">Agregar producto</button>
+      <button class="btn" data-action="export">Descargar copia</button>
+      <button class="btn" data-action="import">Cargar copia</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" role="alert" hidden></div>
+
+  <details class="help" open>
+    <summary>Cómo se usa</summary>
+    <ol>
+      <li>Haz clic en un cajón para abrir el producto.</li>
+      <li>Pega el link de la tienda donde lo venden. Puedes guardar varias tiendas.</li>
+      <li>Cada vez que revises un precio, anótalo con la fecha. Así ves si sube o baja.</li>
+    </ol>
+    <p class="muted">El color de arriba de cada cajón es su prioridad. Anota el precio de lo que comprarías completo: si son 25 botones en un kit, el precio del kit.</p>
+    <p class="muted">Todo queda guardado en este navegador. Para llevarlo a otro computador, usa Descargar copia y después Cargar copia allá.</p>
+  </details>
+
+  <div class="summary" id="summary"></div>
+  <div class="chips" id="chips" role="group" aria-label="Filtrar por prioridad"></div>
+  <div id="shelves"></div>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
+<div id="toast" class="toast" role="status" popover="manual"></div>
+
+<script>
+"use strict";
+
+const KEY = "gamehardware-compras";
+const PRIOS = [
+  { id: "esencial", name: "Esencial", help: "Sin esto no hay consola" },
+  { id: "importante", name: "Importante", help: "Se puede sin esto, pero cuesta más o hay riesgo" },
+  { id: "util", name: "Útil", help: "Ahorra tiempo" },
+  { id: "opcional", name: "Opcional", help: "Bueno tenerlo" },
+];
+const PRIO_IDS = PRIOS.map(p => p.id);
+const BASE_CATS = ["Placas y kits", "Componentes", "Herramientas", "Medición"];
+const KNOWN_STORES = {
+  "mcielectronics.cl": "MCI",
+  "aliexpress.com": "AliExpress",
+  "mechatronicstore.cl": "Mechatronicstore",
+  "afel.cl": "Afel",
+  "mercadolibre.cl": "Mercado Libre",
+  "lider.cl": "Lider",
+  "sodimac.cl": "Sodimac",
+  "easy.cl": "Easy",
+};
+
+// Lista inicial: nombre, cantidad, prioridad, categoría, para qué sirve.
+const SEED = [
+  ["Kit Pico 2", "1", "esencial", "Placas y kits", "El cerebro de la consola"],
+  ["Kit Inicial Raspberry Pi Pico", "1", "esencial", "Placas y kits", "Su Pico 1 se usa como sonda para grabar y depurar"],
+  ["Cable micro-USB de datos", "1", "importante", "Placas y kits", "Conectar sonda y consola al mismo tiempo"],
+  ["Pico 2 de repuesto", "1", "util", "Placas y kits", "Seguir trabajando si una se daña"],
+  ["Pantalla ILI9341 2,8\" SPI con SDO", "1", "esencial", "Componentes", "La pantalla de la consola"],
+  ["Pulsadores 12 mm", "25", "esencial", "Componentes", "Los botones"],
+  ["Amplificador MAX98357A", "1", "esencial", "Componentes", "El sonido"],
+  ["Parlante 28 mm 8 Ω", "2", "esencial", "Componentes", "Uno en uso y uno de repuesto"],
+  ["Flash W25Q128JVSIQ", "3", "esencial", "Componentes", "Cada una es un cartucho"],
+  ["Adaptador SOIC-8 a DIP-8 (208 mil)", "5", "esencial", "Componentes", "Para enchufar la flash en protoboard"],
+  ["EEPROM AT24C256", "1", "esencial", "Componentes", "Memoria chica para datos de la consola"],
+  ["Placa perforada doble cara", "5", "esencial", "Componentes", "Soldar el circuito definitivo y los cartuchos"],
+  ["Tira de pines macho 1×40", "5", "esencial", "Componentes", "Pines de las placas y del cartucho"],
+  ["Tira de pines hembra 1×40", "6", "esencial", "Componentes", "Zócalo de la Pico y conector del cartucho"],
+  ["Interruptor deslizante", "3", "esencial", "Componentes", "Encender y apagar la consola"],
+  ["Cable sólido 22 AWG en colores", "1 set", "esencial", "Componentes", "Cablear la placa perforada"],
+  ["Condensador cerámico 100 nF", "20", "esencial", "Componentes", "Estabilizar la alimentación de cada chip"],
+  ["Condensadores electrolíticos (con 10 µF)", "1 kit", "esencial", "Componentes", "Reserva de energía cerca de cada chip"],
+  ["Surtido de resistencias", "1", "importante", "Componentes", "Fijar niveles lógicos (pull-ups)"],
+  ["Conversor de nivel BSS138, 4 canales", "2", "importante", "Componentes", "Proteger la Pico de señales de 5 V"],
+  ["Cautín 60 W regulable", "1", "esencial", "Herramientas", "Soldar"],
+  ["Soporte de cautín con esponja", "1", "esencial", "Herramientas", "Dejar el cautín caliente seguro"],
+  ["Estaño con resina 0,8 mm", "1", "esencial", "Herramientas", "El metal de cada unión"],
+  ["Alicate de corte al ras", "1", "esencial", "Herramientas", "Cortar patas sobrantes"],
+  ["Lentes de seguridad", "1", "esencial", "Herramientas", "Proteger los ojos al cortar y soldar"],
+  ["Flux no-clean", "1", "importante", "Herramientas", "Que el estaño corra limpio"],
+  ["Malla desoldadora", "1", "importante", "Herramientas", "Corregir puentes de estaño"],
+  ["Tercera mano", "1", "importante", "Herramientas", "Sostener la placa mientras sueldas"],
+  ["Pelacables 20–30 AWG", "1", "importante", "Herramientas", "Pelar cable sin cortarlo"],
+  ["Ventilación", "1", "importante", "Herramientas", "Alejar el humo de la cara"],
+  ["Lupa", "1", "opcional", "Herramientas", "Revisar uniones chicas"],
+  ["Multímetro", "1", "esencial", "Medición", "Buscar cortocircuitos antes de encender"],
+  ["Analizador lógico 8 canales 24 MHz", "1", "util", "Medición", "Ver qué viaja por los cables de datos"],
+];
+
+/* ---------- utilidades ---------- */
+let seq = 0;
+const newId = () => Date.now().toString(36) + (seq++).toString(36) + Math.random().toString(36).slice(2, 6);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clp = v => "$" + v.toLocaleString("es-CL");
+const pad = n => String(n).padStart(2, "0");
+// Fecha local, no UTC: en Chile, después de las 21:00 toISOString() ya da el día siguiente.
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const fdate = d => `${d.slice(8, 10)}-${d.slice(5, 7)}-${d.slice(0, 4)}`;
+const storeKey = s => s.trim().toLowerCase();
+const byDate = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+
+function safeUrl(raw) {
+  const s = String(raw).trim();
+  if (!s) return null;
+  for (const candidate of [s, "https://" + s]) {
+    try {
+      const u = new URL(candidate);
+      if ((u.protocol === "http:" || u.protocol === "https:") && u.hostname.includes(".")) return u.href;
+    } catch { /* se prueba la siguiente forma */ }
+  }
+  return null;
+}
+function storeFromUrl(url) {
+  const host = new URL(url).hostname.replace(/^www\./, "");
+  for (const [domain, name] of Object.entries(KNOWN_STORES)) {
+    if (host === domain || host.endsWith("." + domain) || host.startsWith(domain.split(".")[0] + ".")) return name;
+  }
+  return host;
+}
+function parsePrice(raw) {
+  const digits = String(raw).replace(/\D/g, "");
+  const n = Number(digits);
+  return digits && n > 0 && n < 100000000 ? n : null;
+}
+
+/* ---------- precios ---------- */
+// Precio vigente de cada tienda = el último anotado para esa tienda.
+function currentPrices(item) {
+  const m = new Map();
+  for (const p of item.prices) m.set(storeKey(p.store), p);
+  return [...m.values()];
+}
+// Mejor precio = el más bajo entre los vigentes (un precio viejo de una tienda no cuenta si ya anotaste uno nuevo).
+function best(item) {
+  const cur = currentPrices(item);
+  return cur.length ? cur.reduce((a, b) => (b.price < a.price ? b : a)) : null;
+}
+
+/* ---------- datos ---------- */
+const seedState = () => ({
+  version: 1,
+  items: SEED.map(([name, qty, prio, cat, uso]) => ({ id: newId(), name, qty, prio, cat, uso, links: [], prices: [] })),
+});
+
+function normalize(d) {
+  if (!d || typeof d !== "object" || !Array.isArray(d.items)) return null;
+  const items = [];
+  for (const i of d.items) {
+    if (!i || typeof i.name !== "string" || !i.name.trim()) return null;
+    const links = (Array.isArray(i.links) ? i.links : [])
+      .map(l => (l && safeUrl(l.url) ? { store: String(l.store || storeFromUrl(safeUrl(l.url))), url: safeUrl(l.url) } : null))
+      .filter(Boolean);
+    const prices = (Array.isArray(i.prices) ? i.prices : [])
+      .filter(p => p && /^\d{4}-\d{2}-\d{2}$/.test(p.date) && Number.isInteger(p.price) && p.price > 0)
+      .map(p => ({ date: p.date, store: String(p.store || "Sin tienda"), price: p.price }))
+      .sort(byDate);
+    items.push({
+      id: typeof i.id === "string" && i.id ? i.id : newId(),
+      name: i.name.trim(),
+      qty: String(i.qty ?? "1"),
+      prio: PRIO_IDS.includes(i.prio) ? i.prio : "opcional",
+      cat: String(i.cat || "Sin categoría"),
+      uso: String(i.uso || ""),
+      links, prices,
+    });
+  }
+  return { version: 1, items };
+}
+
+function load() {
+  let raw;
+  try { raw = localStorage.getItem(KEY); } catch { showBanner("Este navegador no deja guardar datos. Usa Descargar copia antes de cerrar la página."); return seedState(); }
+  if (raw === null) return seedState();
+  try {
+    const d = normalize(JSON.parse(raw));
+    if (d) return d;
+  } catch { /* se trata abajo */ }
+  try { localStorage.setItem(KEY + "-danado-" + Date.now(), raw); } catch { /* sin espacio: igual se avisa */ }
+  showBanner("Los datos guardados estaban dañados. Se apartaron y la lista volvió a empezar. Si tienes una copia, cárgala con Cargar copia.");
+  return seedState();
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch { showBanner("No se pudo guardar el último cambio en este navegador. Usa Descargar copia para no perderlo."); }
+}
+
+let state = load();
+let filter = "todos";
+let openId = null;
+let pendingImport = null;
+
+/* ---------- vista principal ---------- */
+function categories() {
+  const extra = [...new Set(state.items.map(i => i.cat))].filter(c => !BASE_CATS.includes(c));
+  return [...BASE_CATS, ...extra];
+}
+
+function render() {
+  const items = state.items;
+  const priced = items.filter(best);
+  const ess = items.filter(i => i.prio === "esencial");
+  const essPriced = ess.filter(best);
+  const sum = list => list.reduce((s, i) => s + best(i).price, 0);
+  document.getElementById("summary").innerHTML = `
+    <div><strong class="num">${priced.length} de ${items.length}</strong><span>productos con precio</span></div>
+    <div><strong class="num">${clp(sum(essPriced))}</strong><span>lo esencial (${essPriced.length} de ${ess.length} con precio)</span></div>
+    <div><strong class="num">${clp(sum(priced))}</strong><span>todo lo que tiene precio</span></div>`;
+
+  document.getElementById("chips").innerHTML = [{ id: "todos", name: "Todos" }, ...PRIOS].map(p =>
+    `<button class="chip ${p.id !== "todos" ? "prio-" + p.id : ""}" data-action="filter" data-filter="${p.id}" aria-pressed="${filter === p.id}" ${p.help ? `title="${esc(p.help)}"` : ""}>
+      ${p.id !== "todos" ? '<span class="dot"></span>' : ""}${p.name}</button>`).join("");
+
+  const visible = items.filter(i => filter === "todos" || i.prio === filter);
+  const shelves = categories().map(c => {
+    const inCat = visible.filter(i => i.cat === c);
+    if (!inCat.length) return "";
+    return `<section class="shelf"><h2>${esc(c)} <small>${inCat.length}</small></h2><div class="drawers">${inCat.map(drawerHtml).join("")}</div></section>`;
+  }).join("");
+  document.getElementById("shelves").innerHTML = shelves || `<p class="empty">No hay productos con esa prioridad.</p>`;
+}
+
+function drawerHtml(i) {
+  const b = best(i);
+  const prio = PRIOS.find(p => p.id === i.prio);
+  return `<button class="drawer prio-${i.prio}" data-action="open" data-id="${i.id}" aria-label="${esc(i.name)}, ${prio.name}">
+    <span class="handle"></span><strong>${esc(i.name)}</strong>
+    <span class="muted">Cantidad: ${esc(i.qty)}</span>
+    ${b ? `<span class="price num">${clp(b.price)}<small>en ${esc(b.store)}</small></span>`
+        : `<span class="noprice">${i.links.length ? `${i.links.length} link${i.links.length > 1 ? "s" : ""}, sin precio` : "Sin precio"}</span>`}
+  </button>`;
+}
+
+/* ---------- ventana del producto ---------- */
+const dlg = document.getElementById("dlg");
+const findItem = id => state.items.find(i => i.id === id);
+
+function allStores(item) {
+  const names = new Map();
+  for (const l of item.links) names.set(storeKey(l.store), l.store);
+  for (const i of state.items) for (const p of i.prices) if (!names.has(storeKey(p.store))) names.set(storeKey(p.store), p.store);
+  for (const n of Object.values(KNOWN_STORES)) if (!names.has(storeKey(n))) names.set(storeKey(n), n);
+  return [...names.values()];
+}
+
+// "aliexpress" y "AliExpress" son la misma tienda: se usa el nombre que ya existe.
+function canonicalStore(item, raw) {
+  const typed = raw.trim();
+  return allStores(item).find(s => storeKey(s) === storeKey(typed)) || typed;
+}
+
+function viewHtml(i) {
+  const prio = PRIOS.find(p => p.id === i.prio);
+  const b = best(i);
+  const links = i.links.length
+    ? `<ul class="links">${i.links.map((l, k) => `<li>
+        <a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.store)} ↗</a>
+        <span class="url muted" title="${esc(l.url)}">${esc(l.url.replace(/^https?:\/\/(www\.)?/, ""))}</span>
+        <button class="link-btn" data-action="del-link" data-k="${k}">Quitar</button></li>`).join("")}</ul>`
+    : `<p class="empty">Todavía no hay links. Pega abajo el de una tienda.</p>`;
+
+  let history;
+  if (i.prices.length) {
+    const rows = i.prices.map((p, k) => {
+      const prev = i.prices.slice(0, k).filter(x => storeKey(x.store) === storeKey(p.store)).pop();
+      const d = prev ? p.price - prev.price : 0;
+      const delta = d ? `<span class="${d < 0 ? "delta-down" : "delta-up"}">${d < 0 ? "▼ bajó" : "▲ subió"} ${clp(Math.abs(d))}</span>` : "";
+      return `<tr class="${p === b ? "best" : ""}"><td class="num">${fdate(p.date)}</td><td class="num"><strong>${clp(p.price)}</strong></td>
+        <td>${esc(p.store)}</td><td>${delta}</td><td><button class="link-btn" data-action="del-price" data-k="${k}">Quitar</button></td></tr>`;
+    }).reverse().join("");
+    history = `<table class="history"><thead><tr><th>Fecha</th><th>Precio</th><th>Tienda</th><th>Cambio</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+      <p class="muted" style="font-size:.85rem;margin:.4rem 0 0">En verde, el mejor precio vigente: el más bajo entre el último de cada tienda.</p>`;
+  } else {
+    history = `<p class="empty">Todavía no hay precios. Anota el primero cuando lo veas.</p>`;
+  }
+  const defStore = i.links.length ? i.links[i.links.length - 1].store : "";
+
+  return `
+    <h2 id="dlgTitle">${esc(i.name)}</h2>
+    <div class="facts">
+      <span class="prio-${i.prio}"><span class="dot"></span>Prioridad: ${prio.name}</span>
+      <span>Cantidad: ${esc(i.qty)}</span>
+      <span>Categoría: ${esc(i.cat)}</span>
+    </div>
+    ${i.uso ? `<p class="uso">Para qué sirve: ${esc(i.uso)}</p>` : ""}
+
+    <h3>Dónde comprarlo</h3>
+    ${links}
+    <form class="inline-form" data-form="link">
+      <label class="grow">Link de la tienda<input name="url" required placeholder="https://..." autocomplete="off"></label>
+      <label>Tienda (opcional)<input name="store" list="storeList" placeholder="Se adivina del link" autocomplete="off"></label>
+      <button class="btn">Agregar link</button>
+    </form>
+
+    <h3>Precios anotados</h3>
+    ${history}
+    <form class="inline-form" data-form="price">
+      <label>Fecha<input type="date" name="date" value="${today()}" max="${today()}" required></label>
+      <label>Tienda<input name="store" list="storeList" value="${esc(defStore)}" required autocomplete="off"></label>
+      <label>Precio en pesos<input name="price" inputmode="numeric" placeholder="6.100" required autocomplete="off"></label>
+      <button class="btn primary">Anotar precio</button>
+    </form>
+    <datalist id="storeList">${allStores(i).map(s => `<option value="${esc(s)}">`).join("")}</datalist>
+
+    <div class="dlg-foot">
+      <div class="left">
+        <button class="btn" data-action="edit">Editar producto</button>
+        <button class="btn" data-action="ask-delete">Borrar producto</button>
+      </div>
+      <button class="btn" data-action="close">Cerrar</button>
+    </div>`;
+}
+
+function formHtml(i) {
+  const isNew = !i;
+  i = i || { name: "", qty: "1", prio: filter !== "todos" ? filter : "esencial", cat: "", uso: "" };
+  return `
+    <h2 id="dlgTitle">${isNew ? "Agregar producto" : "Editar producto"}</h2>
+    <form class="form" data-form="${isNew ? "new" : "edit"}">
+      <label>Nombre<input name="name" required value="${esc(i.name)}" autocomplete="off"></label>
+      <div class="row">
+        <label>Cantidad<input name="qty" required value="${esc(i.qty)}" autocomplete="off"></label>
+        <label>Prioridad<select name="prio">${PRIOS.map(p => `<option value="${p.id}" ${p.id === i.prio ? "selected" : ""}>${p.name}: ${p.help}</option>`).join("")}</select></label>
+      </div>
+      <label>Categoría<input name="cat" list="catList" required value="${esc(i.cat)}" placeholder="Elige una o escribe una nueva" autocomplete="off"></label>
+      <datalist id="catList">${categories().map(c => `<option value="${esc(c)}">`).join("")}</datalist>
+      <label>Para qué sirve<input name="uso" value="${esc(i.uso)}" autocomplete="off"></label>
+      <div class="dlg-foot">
+        <button type="button" class="btn" data-action="${isNew ? "close" : "back"}">Cancelar</button>
+        <button class="btn primary">${isNew ? "Agregar producto" : "Guardar cambios"}</button>
+      </div>
+    </form>`;
+}
+
+function deleteHtml(i) {
+  return `
+    <h2 id="dlgTitle">¿Borrar ${esc(i.name)}?</h2>
+    <p>Se borran también sus ${i.links.length} links y sus ${i.prices.length} precios. No se puede deshacer.</p>
+    <div class="dlg-foot">
+      <button class="btn" data-action="back">Cancelar</button>
+      <button class="btn danger" data-action="delete">Sí, borrar</button>
+    </div>`;
+}
+
+function importHtml() {
+  const count = d => [d.items.length, d.items.reduce((s, i) => s + i.prices.length, 0)];
+  const [ni, np] = count(pendingImport.data);
+  const [ci, cp] = count(state);
+  return `
+    <h2 id="dlgTitle">¿Cargar esta copia?</h2>
+    <p>La copia <strong>${esc(pendingImport.name)}</strong> tiene ${ni} productos y ${np} precios.</p>
+    <p>Reemplaza todo lo que hay ahora en esta página: ${ci} productos y ${cp} precios. Si quieres guardar lo actual, primero usa Descargar copia.</p>
+    <div class="dlg-foot">
+      <button class="btn" data-action="close">Cancelar</button>
+      <button class="btn danger" data-action="do-import">Cargar copia</button>
+    </div>`;
+}
+
+function show(html, focusSel) {
+  dlg.innerHTML = html;
+  if (!dlg.open) dlg.showModal();
+  const f = focusSel && dlg.querySelector(focusSel);
+  if (f) f.focus();
+}
+const showItem = focusSel => show(viewHtml(findItem(openId)), focusSel);
+
+dlg.addEventListener("close", () => { openId = null; pendingImport = null; render(); });
+
+/* ---------- acciones ---------- */
+const toastEl = document.getElementById("toast");
+let toastTimer;
+function toast(msg) {
+  toastEl.textContent = msg;
+  clearTimeout(toastTimer);
+  // Se cierra y se vuelve a abrir para que quede encima de la ventana recién abierta.
+  if (toastEl.matches(":popover-open")) toastEl.hidePopover();
+  toastEl.showPopover();
+  toastTimer = setTimeout(() => toastEl.hidePopover(), 3000);
+}
+function showBanner(msg) {
+  const b = document.getElementById("banner");
+  b.textContent = msg;
+  b.hidden = false;
+}
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-action]");
+  if (!t) return;
+  const item = openId && findItem(openId);
+  switch (t.dataset.action) {
+    case "filter": filter = t.dataset.filter; render(); break;
+    case "open": openId = t.dataset.id; showItem(); break;
+    case "close": dlg.close(); break;
+    case "back": showItem(); break;
+    case "new": show(formHtml(null), "[name=name]"); break;
+    case "edit": show(formHtml(item), "[name=name]"); break;
+    case "ask-delete": show(deleteHtml(item), "[data-action=back]"); break;
+    case "delete":
+      state.items = state.items.filter(i => i.id !== openId);
+      save(); dlg.close(); toast(`Producto borrado: ${item.name}`);
+      break;
+    case "del-link":
+      item.links.splice(+t.dataset.k, 1); save(); showItem(); toast("Link quitado");
+      break;
+    case "del-price":
+      item.prices.splice(+t.dataset.k, 1); save(); showItem(); toast("Precio quitado");
+      break;
+    case "export": exportCopy(); break;
+    case "import": document.getElementById("importFile").click(); break;
+    case "do-import":
+      state = pendingImport.data; save(); dlg.close();
+      toast(`Copia cargada: ${state.items.length} productos`);
+      break;
+  }
+});
+
+dlg.addEventListener("submit", e => {
+  e.preventDefault();
+  const form = e.target;
+  const f = Object.fromEntries(new FormData(form));
+  const item = openId && findItem(openId);
+  switch (form.dataset.form) {
+    case "link": {
+      const url = safeUrl(f.url);
+      if (!url) { form.url.setCustomValidity("Ese link no es válido. Copia la dirección completa desde el navegador."); form.url.reportValidity(); form.url.addEventListener("input", () => form.url.setCustomValidity(""), { once: true }); return; }
+      const store = f.store.trim() || storeFromUrl(url);
+      item.links.push({ store, url });
+      save(); showItem("[data-form=price] [name=price]"); toast(`Link agregado: ${store}`);
+      break;
+    }
+    case "price": {
+      const price = parsePrice(f.price);
+      if (!price) { form.price.setCustomValidity("Escribe el precio en pesos, solo números. Ejemplo: 6100 o 6.100"); form.price.reportValidity(); form.price.addEventListener("input", () => form.price.setCustomValidity(""), { once: true }); return; }
+      const store = canonicalStore(item, f.store);
+      item.prices.push({ date: f.date, store, price });
+      item.prices.sort(byDate);
+      save(); showItem("[data-form=price] [name=price]"); toast(`Precio anotado: ${clp(price)} en ${store}`);
+      break;
+    }
+    case "new":
+    case "edit": {
+      const data = { name: f.name.trim(), qty: f.qty.trim(), prio: f.prio, cat: f.cat.trim(), uso: f.uso.trim() };
+      if (!data.name || !data.qty || !data.cat) return;
+      if (form.dataset.form === "new") {
+        const it = { id: newId(), ...data, links: [], prices: [] };
+        state.items.push(it); openId = it.id;
+        save(); showItem("[data-form=link] [name=url]"); toast(`Producto agregado: ${data.name}`);
+      } else {
+        Object.assign(item, data);
+        save(); showItem(); toast("Cambios guardados");
+      }
+      break;
+    }
+  }
+});
+
+function exportCopy() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `compras-consola-${today()}.json`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast("Copia descargada");
+}
+
+document.getElementById("importFile").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  let data = null;
+  try { data = normalize(JSON.parse(await file.text())); } catch { data = null; }
+  if (!data) { toast(`${file.name} no es una copia de esta página. Elige un archivo que hayas bajado con Descargar copia.`); return; }
+  pendingImport = { name: file.name, data };
+  show(importHtml(), "[data-action=close]");
+});
+
+// Si la página está abierta en dos pestañas, la otra se pone al día sola.
+window.addEventListener("storage", e => {
+  if (e.key !== KEY) return;
+  state = load();
+  if (dlg.open) dlg.close(); else render();
+});
+
+render();
+</script>
+</body>
+</html>
