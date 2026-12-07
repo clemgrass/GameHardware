@@ -306,7 +306,8 @@ function normalize(d) {
       .map(p => ({ date: p.date, store: String(p.store || "Sin tienda"), price: p.price }))
       .sort(byDate);
     items.push({
-      id: typeof i.id === "string" && i.id ? i.id : newId(),
+      // Solo ids como los que crea newId(): un id con comillas en una copia manipulada rompería el HTML.
+      id: typeof i.id === "string" && /^[a-z0-9]+$/i.test(i.id) ? i.id : newId(),
       name: i.name.trim(),
       qty: String(i.qty ?? "1"),
       prio: PRIO_IDS.includes(i.prio) ? i.prio : "opcional",
@@ -373,7 +374,7 @@ function render() {
 function drawerHtml(i) {
   const b = best(i);
   const prio = PRIOS.find(p => p.id === i.prio);
-  return `<button class="drawer prio-${i.prio}" data-action="open" data-id="${i.id}" aria-label="${esc(i.name)}, ${prio.name}">
+  return `<button class="drawer prio-${i.prio}" data-action="open" data-id="${esc(i.id)}" aria-label="${esc(i.name)}, ${prio.name}">
     <span class="handle"></span><strong>${esc(i.name)}</strong>
     <span class="muted">Cantidad: ${esc(i.qty)}</span>
     ${b ? `<span class="price num">${clp(b.price)}<small>en ${esc(b.store)}</small></span>`
