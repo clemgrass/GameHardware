@@ -31,6 +31,13 @@ y lo ejecuta. Los cartuchos se graban desde la misma consola, en modo grabación
 La protoboard es el paso intermedio. Sus hitos jugables son `v0.M`; se definen al crear los
 ejercicios.
 
+**Primer hito: MVP** (decidido el 2026-12-10). El juego corre en protoboard con lo mínimo:
+Pico 2 W con headers soldados (MCI, $11.990), pantalla ILI9341 y los botones, la protoboard y los
+cables del starter kit de Arduino. Sin audio, cartucho, EEPROM, sonda ni soldadura: el juego vive
+en la flash de la Pico y se graba arrastrando el `.uf2` en modo BOOTSEL. Con la W, pico-sdk compila
+con `PICO_BOARD=pico2_w` y el LED de la placa va por el chip inalámbrico. El resto del hardware se
+compra cuando toque.
+
 **Hardware (~$50.654 CLP, cómodo cerca de $50.000):**
 
 - Kit Pico 2 (MCI): placa, cable y pines.

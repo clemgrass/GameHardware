@@ -82,6 +82,13 @@ Página de compras de la V1. Se abre con doble clic; los datos quedan en el nave
     border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: .3rem .8rem;
   }
   .chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .chips .sep { width: 1px; background: var(--line); margin: 0 .3rem; }
+  .badge {
+    display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .02em;
+    background: var(--action); color: #fff; border-radius: 3px; padding: .05rem .35rem; vertical-align: middle;
+  }
+  .drawer .badge { align-self: flex-start; }
+  .form label.check { flex-direction: row; align-items: center; gap: .5rem; font-size: .95rem; color: var(--ink); }
 
   .shelf { margin-bottom: 1.6rem; }
   .shelf h2 {
@@ -166,6 +173,7 @@ Página de compras de la V1. Se abre con doble clic; los datos quedan en el nave
       <li>Pega el link de la tienda donde lo venden. Puedes guardar varias tiendas.</li>
       <li>Cada vez que revises un precio, anótalo con la fecha. Así ves si sube o baja.</li>
     </ol>
+    <p class="muted">La etiqueta <span class="badge">MVP</span> marca lo mínimo para que el juego corra en protoboard, sin audio ni cartucho. Con "Solo MVP" ves solo eso.</p>
     <p class="muted">El color de arriba de cada cajón es su prioridad. Anota el precio de lo que comprarías completo: si son 25 botones en un kit, el precio del kit.</p>
     <p class="muted">Todo queda guardado en este navegador. Para llevarlo a otro computador, usa Descargar copia y después Cargar copia allá.</p>
   </details>
@@ -201,13 +209,24 @@ const KNOWN_STORES = {
   "easy.cl": "Easy",
 };
 
-// Lista inicial: nombre, cantidad, prioridad, categoría, para qué sirve.
+// Versión de los datos guardados. La 2 agregó el MVP (2026-12-10).
+const DATA_VERSION = 2;
+// Productos que entraron con el MVP. Una lista guardada con la versión 1 los recibe al abrirse.
+const ADDED_V2 = [
+  ["Raspberry Pi Pico 2 W con headers", "1", "esencial", "Placas y kits", "La placa del MVP: viene con los pines soldados, no hay que soldar", true],
+  ["Protoboard, cables y 6 pulsadores", "1", "esencial", "Placas y kits", "Para el MVP: ya los tienes en el starter kit de Arduino", true],
+];
+// Productos que ya estaban y pasan a ser parte del MVP.
+const MVP_V2 = new Set(["Pantalla ILI9341 2,8\" SPI con SDO", "Cable micro-USB de datos"]);
+
+// Lista inicial: nombre, cantidad, prioridad, categoría, para qué sirve, si es del MVP.
 const SEED = [
+  ...ADDED_V2,
   ["Kit Pico 2", "1", "esencial", "Placas y kits", "El cerebro de la consola"],
   ["Kit Inicial Raspberry Pi Pico", "1", "esencial", "Placas y kits", "Su Pico 1 se usa como sonda para grabar y depurar"],
-  ["Cable micro-USB de datos", "1", "importante", "Placas y kits", "Conectar sonda y consola al mismo tiempo"],
+  ["Cable micro-USB de datos", "1", "importante", "Placas y kits", "Grabar y alimentar la Pico; en la V1, conectar sonda y consola a la vez", true],
   ["Pico 2 de repuesto", "1", "util", "Placas y kits", "Seguir trabajando si una se daña"],
-  ["Pantalla ILI9341 2,8\" SPI con SDO", "1", "esencial", "Componentes", "La pantalla de la consola"],
+  ["Pantalla ILI9341 2,8\" SPI con SDO", "1", "esencial", "Componentes", "La pantalla de la consola", true],
   ["Pulsadores 12 mm", "25", "esencial", "Componentes", "Los botones"],
   ["Amplificador MAX98357A", "1", "esencial", "Componentes", "El sonido"],
   ["Parlante 28 mm 8 Ω", "2", "esencial", "Componentes", "Uno en uso y uno de repuesto"],
@@ -288,10 +307,20 @@ function best(item) {
 }
 
 /* ---------- datos ---------- */
-const seedState = () => ({
-  version: 1,
-  items: SEED.map(([name, qty, prio, cat, uso]) => ({ id: newId(), name, qty, prio, cat, uso, links: [], prices: [] })),
-});
+const fromSeed = ([name, qty, prio, cat, uso, mvp = false]) => ({ id: newId(), name, qty, prio, cat, uso, mvp, links: [], prices: [] });
+const seedState = () => ({ version: DATA_VERSION, items: SEED.map(fromSeed) });
+
+// Pone al día una lista guardada o una copia de una versión anterior, sin tocar sus links ni precios.
+let migrated = false;
+function migrate(d) {
+  if (d.version < 2) {
+    for (const i of d.items) if (MVP_V2.has(i.name)) i.mvp = true;
+    for (const row of ADDED_V2) if (!d.items.some(i => i.name === row[0])) d.items.push(fromSeed(row));
+    d.version = 2;
+    migrated = true;
+  }
+  return d;
+}
 
 function normalize(d) {
   if (!d || typeof d !== "object" || !Array.isArray(d.items)) return null;
@@ -313,10 +342,12 @@ function normalize(d) {
       prio: PRIO_IDS.includes(i.prio) ? i.prio : "opcional",
       cat: String(i.cat || "Sin categoría"),
       uso: String(i.uso || ""),
+      mvp: i.mvp === true,
       links, prices,
     });
   }
-  return { version: 1, items };
+  const version = Number.isInteger(d.version) && d.version > 0 ? d.version : 1;
+  return migrate({ version, items });
 }
 
 function load() {
@@ -337,7 +368,9 @@ function save() {
 }
 
 let state = load();
+if (migrated) save();
 let filter = "todos";
+let onlyMvp = false;
 let openId = null;
 let pendingImport = null;
 
@@ -352,30 +385,35 @@ function render() {
   const priced = items.filter(best);
   const ess = items.filter(i => i.prio === "esencial");
   const essPriced = ess.filter(best);
+  const mvp = items.filter(i => i.mvp);
+  const mvpPriced = mvp.filter(best);
   const sum = list => list.reduce((s, i) => s + best(i).price, 0);
   document.getElementById("summary").innerHTML = `
     <div><strong class="num">${priced.length} de ${items.length}</strong><span>productos con precio</span></div>
+    <div><strong class="num">${clp(sum(mvpPriced))}</strong><span>el MVP (${mvpPriced.length} de ${mvp.length} con precio)</span></div>
     <div><strong class="num">${clp(sum(essPriced))}</strong><span>lo esencial (${essPriced.length} de ${ess.length} con precio)</span></div>
     <div><strong class="num">${clp(sum(priced))}</strong><span>todo lo que tiene precio</span></div>`;
 
   document.getElementById("chips").innerHTML = [{ id: "todos", name: "Todos" }, ...PRIOS].map(p =>
     `<button class="chip ${p.id !== "todos" ? "prio-" + p.id : ""}" data-action="filter" data-filter="${p.id}" aria-pressed="${filter === p.id}" ${p.help ? `title="${esc(p.help)}"` : ""}>
-      ${p.id !== "todos" ? '<span class="dot"></span>' : ""}${p.name}</button>`).join("");
+      ${p.id !== "todos" ? '<span class="dot"></span>' : ""}${p.name}</button>`).join("")
+    + `<span class="sep" aria-hidden="true"></span>
+    <button class="chip" data-action="only-mvp" aria-pressed="${onlyMvp}" title="Lo mínimo para que el juego corra en protoboard">Solo MVP</button>`;
 
-  const visible = items.filter(i => filter === "todos" || i.prio === filter);
+  const visible = items.filter(i => (filter === "todos" || i.prio === filter) && (!onlyMvp || i.mvp));
   const shelves = categories().map(c => {
     const inCat = visible.filter(i => i.cat === c);
     if (!inCat.length) return "";
     return `<section class="shelf"><h2>${esc(c)} <small>${inCat.length}</small></h2><div class="drawers">${inCat.map(drawerHtml).join("")}</div></section>`;
   }).join("");
-  document.getElementById("shelves").innerHTML = shelves || `<p class="empty">No hay productos con esa prioridad.</p>`;
+  document.getElementById("shelves").innerHTML = shelves || `<p class="empty">No hay productos con ese filtro.</p>`;
 }
 
 function drawerHtml(i) {
   const b = best(i);
   const prio = PRIOS.find(p => p.id === i.prio);
-  return `<button class="drawer prio-${i.prio}" data-action="open" data-id="${esc(i.id)}" aria-label="${esc(i.name)}, ${prio.name}">
-    <span class="handle"></span><strong>${esc(i.name)}</strong>
+  return `<button class="drawer prio-${i.prio}" data-action="open" data-id="${esc(i.id)}" aria-label="${esc(i.name)}, ${prio.name}${i.mvp ? ", MVP" : ""}">
+    <span class="handle"></span>${i.mvp ? '<span class="badge">MVP</span>' : ""}<strong>${esc(i.name)}</strong>
     <span class="muted">Cantidad: ${esc(i.qty)}</span>
     ${b ? `<span class="price num">${clp(b.price)}<small>en ${esc(b.store)}</small></span>`
         : `<span class="noprice">${i.links.length ? `${i.links.length} link${i.links.length > 1 ? "s" : ""}, sin precio` : "Sin precio"}</span>`}
@@ -432,6 +470,7 @@ function viewHtml(i) {
       <span class="prio-${i.prio}"><span class="dot"></span>Prioridad: ${prio.name}</span>
       <span>Cantidad: ${esc(i.qty)}</span>
       <span>Categoría: ${esc(i.cat)}</span>
+      ${i.mvp ? '<span><span class="badge">MVP</span></span>' : ""}
     </div>
     ${i.uso ? `<p class="uso">Para qué sirve: ${esc(i.uso)}</p>` : ""}
 
@@ -464,7 +503,7 @@ function viewHtml(i) {
 
 function formHtml(i) {
   const isNew = !i;
-  i = i || { name: "", qty: "1", prio: filter !== "todos" ? filter : "esencial", cat: "", uso: "" };
+  i = i || { name: "", qty: "1", prio: filter !== "todos" ? filter : "esencial", cat: "", uso: "", mvp: onlyMvp };
   return `
     <h2 id="dlgTitle">${isNew ? "Agregar producto" : "Editar producto"}</h2>
     <form class="form" data-form="${isNew ? "new" : "edit"}">
@@ -476,6 +515,7 @@ function formHtml(i) {
       <label>Categoría<input name="cat" list="catList" required value="${esc(i.cat)}" placeholder="Elige una o escribe una nueva" autocomplete="off"></label>
       <datalist id="catList">${categories().map(c => `<option value="${esc(c)}">`).join("")}</datalist>
       <label>Para qué sirve<input name="uso" value="${esc(i.uso)}" autocomplete="off"></label>
+      <label class="check"><input type="checkbox" name="mvp" ${i.mvp ? "checked" : ""}> Es parte del MVP (lo mínimo para jugar en protoboard)</label>
       <div class="dlg-foot">
         <button type="button" class="btn" data-action="${isNew ? "close" : "back"}">Cancelar</button>
         <button class="btn primary">${isNew ? "Agregar producto" : "Guardar cambios"}</button>
@@ -540,6 +580,7 @@ document.addEventListener("click", e => {
   const item = openId && findItem(openId);
   switch (t.dataset.action) {
     case "filter": filter = t.dataset.filter; render(); break;
+    case "only-mvp": onlyMvp = !onlyMvp; render(); break;
     case "open": openId = t.dataset.id; showItem(); break;
     case "close": dlg.close(); break;
     case "back": showItem(); break;
@@ -590,7 +631,7 @@ dlg.addEventListener("submit", e => {
     }
     case "new":
     case "edit": {
-      const data = { name: f.name.trim(), qty: f.qty.trim(), prio: f.prio, cat: f.cat.trim(), uso: f.uso.trim() };
+      const data = { name: f.name.trim(), qty: f.qty.trim(), prio: f.prio, cat: f.cat.trim(), uso: f.uso.trim(), mvp: f.mvp === "on" };
       if (!data.name || !data.qty || !data.cat) return;
       if (form.dataset.form === "new") {
         const it = { id: newId(), ...data, links: [], prices: [] };
